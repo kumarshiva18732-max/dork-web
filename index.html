@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110d"><title>DORK WEB — Private Search & Security</title>
+<style>
+:root{--bg:#07110d;--panel:#0e1b15;--line:#1c3a2a;--green:#53f59a;--muted:#a4b8ad;--white:#effff5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10291c 0,#07110d 55%);color:var(--white);font:15px system-ui,Arial,sans-serif;min-height:100vh}
+header{padding:22px 18px 14px;max-width:900px;margin:auto}.brand{font-size:28px;font-weight:900;letter-spacing:2px;color:var(--green)}.sub{color:var(--muted);font-size:12px;letter-spacing:1.5px}
+main{max-width:900px;margin:auto;padding:12px 16px 40px}.panel{background:#0c1913;border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 12px 35px #0005}
+h2{font-size:17px;margin:0 0 12px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input,select{width:100%;background:#07110d;border:1px solid #28523b;color:var(--white);border-radius:10px;padding:13px;font-size:15px;outline:none}
+input:focus,select:focus{border-color:var(--green)}button{background:var(--green);color:#062012;border:0;border-radius:10px;padding:12px 15px;font-weight:800;font-size:14px;cursor:pointer}
+.secondary{background:#173425;color:var(--green);border:1px solid #28523b}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.row button{flex:1}
+.output{background:#050c08;border:1px solid #244b35;border-radius:10px;padding:13px;min-height:48px;overflow-wrap:anywhere;color:#b9ffd4}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.status{color:var(--green);font-size:12px}.result-card{padding:13px 0;border-bottom:1px solid #1c3a2a}.result-card a{color:var(--green);font-weight:700;text-decoration:none}.result-card p{color:#c3d2c8;font-size:13px;margin:5px 0}.result-card small{color:#7fa28b;overflow-wrap:anywhere}.warn{border-left:3px solid #ffd36a;padding:10px;background:#211d10;color:#e7d8a8;border-radius:5px;font-size:12px;line-height:1.5}footer{text-align:center;color:#71877a;font-size:12px;padding:20px}
+</style></head>
+<body>
+<header><div class="brand">DORK WEB</div><div class="sub">PRIVATE SEARCH & SECURITY RESEARCH</div></header>
+<main>
+<section class="panel"><h2>⌕ Search</h2>
+<label for="search">Search topic</label><input id="search" placeholder="Example: computer security" onkeydown="if(event.key==='Enter')searchInside()">
+<div class="row"><button id="searchBtn" onclick="searchInside()">Search inside DORK WEB</button><button class="secondary" onclick="openWebSearch()">Full-web search</button></div>
+<p class="note">In-page results are currently encyclopedia results via the backend. Full-web search opens DuckDuckGo directly. A true independent web search engine needs a crawler, index, and substantial hosting.</p>
+<div id="searchStatus" class="status" aria-live="polite"></div><div id="results"></div></section>
+<section class="panel"><h2>⌘ Dork Builder</h2>
+<label for="term">Topic or domain you own / are authorized to test</label><input id="term" placeholder="example.com or security policy">
+<label for="template">Query template</label><select id="template"><option value='site:{q}'>Search within a site</option><option value='site:{q} filetype:pdf'>Public PDF files on a site</option><option value='site:{q} "privacy policy"'>Privacy policy page</option><option value='site:{q} "security.txt"'>Published security contact file</option><option value='"{q}"'>Exact phrase search</option></select>
+<div class="row"><button onclick="buildQuery()">Generate query</button><button class="secondary" onclick="copyQuery()">Copy</button><button class="secondary" onclick="searchDork()">Search web</button></div>
+<label>Generated query</label><div class="output" id="dorkResult">Your query will appear here.</div>
+<p class="note">Use only for public information and systems you own or have permission to assess. Do not search for exposed credentials or private personal data.</p></section>
+<section class="panel"><h2>◎ Domain Information</h2><label for="domain">Domain you own or are authorized to research</label><input id="domain" placeholder="example.com"><div class="row"><button onclick="lookupDomain()">Get public DNS information</button></div><div id="domainStatus" class="status"></div><pre class="output" id="domainResult">No lookup yet.</pre></section>
+<section class="panel"><h2>◇ Privacy</h2><div class="status">● No analytics • No search history • No tracking cookies</div><p class="note">When hosted, your server receives requests from visitors. External search/DNS services see the server's IP for backend requests, not the visitor's direct IP. Your hosting provider can still see visitor IPs. This is not anonymity.</p><div class="warn">The backend does not log search terms intentionally, but hosting infrastructure may keep access logs. Configure hosting logs and retention separately. Use a reputable VPN/privacy network where appropriate.</div></section>
+<footer>DORK WEB V1.3 • Backend starter • Authorized research only</footer>
+</main>
+<script>
+async function searchInside(){
+ const q=document.getElementById('search').value.trim(),box=document.getElementById('results'),btn=document.getElementById('searchBtn');
+ if(!q){setStatus('searchStatus','Enter a search topic.');return}
+ box.innerHTML='';btn.disabled=true;setStatus('searchStatus','Searching…');
+ try{const r=await fetch('/api/search?q='+encodeURIComponent(q));const d=await r.json();if(!r.ok)throw Error(d.error||'Search failed');
+ if(!d.results.length){setStatus('searchStatus','No results found.');return}
+ setStatus('searchStatus','Found '+d.results.length+' encyclopedia results.');
+ for(const item of d.results){const card=document.createElement('article');card.className='result-card';const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.title;const p=document.createElement('p');p.textContent=item.snippet;const small=document.createElement('small');small.textContent=item.url;card.append(a,p,small);box.append(card)}
+ }catch(e){setStatus('searchStatus','Backend unavailable: '+e.message+'. Start the server and open its local address.')}finally{btn.disabled=false}
+}
+function setStatus(id,s){document.getElementById(id).textContent=s}
+function openWebSearch(){const q=document.getElementById('search').value.trim();if(!q){setStatus('searchStatus','Enter a topic first.');return}window.open('https://duckduckgo.com/?q='+encodeURIComponent(q),'_blank','noopener,noreferrer')}
+function buildQuery(){const q=document.getElementById('term').value.trim();if(!q){alert('Enter a topic or authorized domain.');return}document.getElementById('dorkResult').textContent=document.getElementById('template').value.replaceAll('{q}',q)}
+function copyQuery(){const q=document.getElementById('dorkResult').textContent;if(q==='Your query will appear here.'){alert('Generate a query first.');return}navigator.clipboard.writeText(q).then(()=>alert('Copied.')).catch(()=>alert('Clipboard unavailable.'))}
+function searchDork(){const q=document.getElementById('dorkResult').textContent;if(q==='Your query will appear here.'){alert('Generate a query first.');return}window.open('https://duckduckgo.com/?q='+encodeURIComponent(q),'_blank','noopener,noreferrer')}
+async function lookupDomain(){let d=document.getElementById('domain').value.trim().replace(/^https?:\/\//,'').split('/')[0];if(!d){setStatus('domainStatus','Enter a domain.');return}setStatus('domainStatus','Looking up public DNS records…');try{const r=await fetch('/api/domain?name='+encodeURIComponent(d));const j=await r.json();if(!r.ok)throw Error(j.error||'Lookup failed');document.getElementById('domainResult').textContent=JSON.stringify(j,null,2);setStatus('domainStatus','Public DNS lookup complete.')}catch(e){setStatus('domainStatus','Backend unavailable: '+e.message)}}
+</script></body></html>
